@@ -94,4 +94,22 @@ export function createHandler({env=process.env,fetchImpl=globalThis.fetch}={}){
     }finally{clearTimeout(timer)}
   };
 }
-export default createHandler();
+export const nodeHandler=createHandler();
+
+// Vercel standalone functions use the standard Web Request/Response interface.
+// Adapt the same tested handler so local and serverless deployments share validation.
+export function createWebHandler(handler=nodeHandler){
+  return async function webHandler(request){
+    const headers=new Headers();let body=null;
+    const res={statusCode:200,setHeader:(name,value)=>headers.set(name,value),end:value=>{body=value}};
+    const req={
+      method:request.method,
+      headers:Object.fromEntries(request.headers),
+      async *[Symbol.asyncIterator](){if(request.body)for await(const chunk of request.body)yield chunk}
+    };
+    await handler(req,res);
+    return new Response(body,{status:res.statusCode,headers});
+  };
+}
+export default {fetch:createWebHandler()};
+

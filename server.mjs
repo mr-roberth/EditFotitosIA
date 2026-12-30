@@ -1,7 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import handler from "./api/edit.js";
+import { nodeHandler as handler } from "./api/edit.js";
 
 const root=fileURLToPath(new URL("./docs/",import.meta.url));
 const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/app.js":"app.js"};
@@ -18,3 +18,4 @@ const server=http.createServer(async (req,res)=>{
   }catch{res.writeHead(500);res.end("No se pudo abrir el archivo")}
 });
 server.listen(Number(process.env.PORT||3000),"127.0.0.1",()=>console.log("EditFotitos IA: http://localhost:"+server.address().port));
+
