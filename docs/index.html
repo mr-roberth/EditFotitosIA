@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11141c">
+  <meta name="description" content="Editor de fotos con ajustes rápidos, filtros y edición generativa con OpenAI.">
+  <title>EditFotitos IA — Editor de fotos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="EditFotitos IA">
+      <span class="brand-icon">✦</span>
+      <span>EditFotitos<span class="brand-accent">IA</span><small>Estudio de fotografía</small></span>
+    </a>
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="openBtn"><span aria-hidden="true">↥</span> <span>Subir foto</span></button>
+      <div class="action-divider"></div>
+      <button type="button" class="icon-btn" id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button>
+      <button type="button" class="icon-btn" id="redoBtn" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button>
+      <button type="button" class="btn primary" id="downloadTop" disabled><span aria-hidden="true">↓</span> Descargar</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Herramientas de edición">
+      <div class="side-intro"><div class="eyebrow">Tu estudio</div><h1>Hazlo a tu manera.</h1><p>Elige lo que quieres cambiar en tu fotografía.</p></div>
+      <div class="tabs" role="tablist" aria-label="Tipo de edición">
+        <button type="button" class="tab active" data-tab="ai" role="tab" aria-selected="true" aria-controls="aiPanel" id="aiTab"><span>✦</span> Con IA</button>
+        <button type="button" class="tab" data-tab="adjust" role="tab" aria-selected="false" aria-controls="adjustPanel" id="adjustTab"><span>◈</span> Ajustes</button>
+        <button type="button" class="tab" data-tab="crop" role="tab" aria-selected="false" aria-controls="cropPanel" id="cropTab"><span>⌑</span> Encuadre</button>
+      </div>
+      <section class="panel" id="aiPanel" role="tabpanel" aria-labelledby="aiTab">
+        <div class="section-heading"><h2>Edición inteligente</h2><span id="aiStatus" class="status">Comprobando…</span></div>
+        <div class="tool-grid" id="aiTools"></div>
+        <div class="selected-tool" id="aiDetails">
+          <div class="selected-title"><span id="selectedIcon" class="selected-icon">✦</span><div><h3 id="selectedTitle">Mejorar foto</h3><p id="selectedDesc"></p></div></div>
+          <label id="promptLabel" for="promptInput">Indicaciones adicionales (opcional)</label>
+          <textarea id="promptInput" rows="3" maxlength="900" placeholder="Ej. Mantén el rostro y los colores naturales."></textarea>
+          <div class="row-field"><label for="aiQuality">Calidad</label><select id="aiQuality"><option value="medium">Estándar</option><option value="high">Alta</option></select></div>
+          <label for="accessPassword">Contraseña de la app</label>
+          <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Contraseña del servidor">
+          <p class="hint" id="aiHint">Las ediciones IA envían la foto a OpenAI y pueden generar cargos en tu cuenta API.</p>
+          <button type="button" class="btn primary wide" id="applyAi" disabled>✦ Aplicar edición con IA</button>
+        </div>
+      </section>
+      <section class="panel hidden" id="adjustPanel" role="tabpanel" aria-labelledby="adjustTab">
+        <div class="section-heading"><h2>Mejora rápida</h2><span class="status local">Local</span></div>
+        <div class="preset-grid" id="presets"></div>
+        <div class="section-heading second"><h2>Ajuste a detalle</h2><button type="button" class="text-btn" id="resetAdjust">Restablecer</button></div>
+        <div id="sliders"></div>
+        <p class="hint">Los filtros se procesan directamente en tu dispositivo.</p>
+      </section>
+      <section class="panel hidden" id="cropPanel" role="tabpanel" aria-labelledby="cropTab">
+        <div class="section-heading"><h2>Recortar</h2><span class="status local">Local</span></div>
+        <div class="ratio-grid" id="ratios"></div>
+        <div class="section-heading second"><h2>Orientación</h2></div>
+        <div class="tool-grid small-grid">
+          <button type="button" class="tool" data-transform="left"><span class="tool-icon">↶</span><span>Girar izquierda</span></button>
+          <button type="button" class="tool" data-transform="right"><span class="tool-icon">↷</span><span>Girar derecha</span></button>
+          <button type="button" class="tool" data-transform="flipH"><span class="tool-icon">↔</span><span>Voltear horizontal</span></button>
+          <button type="button" class="tool" data-transform="flipV"><span class="tool-icon">↕</span><span>Voltear vertical</span></button>
+        </div>
+        <button type="button" class="btn ghost wide" id="resetCrop">Restablecer encuadre</button>
+      </section>
+      <div class="side-foot"><span class="shield">◇</span><span>Los ajustes locales no suben tu foto a ningún servidor.</span></div>
+    </aside>
+    <section class="editor" aria-label="Vista previa">
+      <div class="stage-header">
+        <div><div class="filename" id="filename">Tu foto</div><div class="muted" id="imageMeta">Sin archivo seleccionado</div></div>
+        <div class="stage-controls"><button class="btn ghost compare" id="compareBtn" disabled type="button" aria-pressed="false">◐ <span>Ver original</span></button><button type="button" class="icon-btn" id="resetAll" disabled title="Volver a la foto original" aria-label="Volver a la foto original">⟳</button></div>
+      </div>
+      <div class="stage" id="stage">
+        <div id="empty" class="drop-zone" tabindex="0" role="button" aria-label="Subir foto">
+          <div class="upload-symbol" aria-hidden="true"><span>▧</span><i>+</i></div>
+          <h2>Tu siguiente foto increíble.</h2>
+          <p>Arrastra una imagen aquí o cárgala desde tu dispositivo para empezar.</p>
+          <button type="button" class="btn primary" id="uploadCenter">Seleccionar foto <span aria-hidden="true">↗</span></button>
+          <small>JPG, PNG, WebP · hasta 25 MB</small>
+        </div>
+        <div id="canvasWrap" class="canvas-wrap hidden">
+          <canvas id="preview" aria-label="Foto editada"></canvas>
+          <span class="preview-label" id="previewLabel">Resultado</span>
+        </div>
+        <div id="busy" class="busy hidden" role="status" aria-live="polite"><div class="spinner"></div><strong>Editando con IA…</strong><span>Esto puede tardar algunos minutos.</span></div>
+      </div>
+      <div class="stage-footer">
+        <span id="historyInfo">Sube una imagen para empezar</span>
+        <div class="zoom-controls"><button id="zoomOut" class="icon-btn" type="button" disabled aria-label="Alejar">−</button><button id="zoomFit" class="text-btn" type="button" disabled>Ajustar</button><button id="zoomIn" class="icon-btn" type="button" disabled aria-label="Acercar">+</button></div>
+      </div>
+      <section class="export-card" aria-label="Exportar imagen">
+        <div class="export-title"><span class="export-icon">↓</span><div><h2>Exportar fotografía</h2><p>Guarda el resultado en tu dispositivo.</p></div></div>
+        <div class="export-fields"><div><label for="format">Formato</label><select id="format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div><div><label for="resolution">Resolución</label><select id="resolution"><option value="0">Original editada</option><option value="2048">Hasta 2048 px</option><option value="1080">Hasta 1080 px</option></select></div><button class="btn primary" id="downloadBottom" type="button" disabled>Descargar <span aria-hidden="true">↓</span></button></div>
+      </section>
+    </section>
+  </main>
+  <input type="file" id="fileInput" hidden accept="image/jpeg,image/png,image/webp">
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
