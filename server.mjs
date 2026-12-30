@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { nodeHandler as handler } from "./api/edit.js";
 
 const root=fileURLToPath(new URL("./docs/",import.meta.url));
-const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/app.js":"app.js"};
-const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8"};
+const files={"/":"index.html","/index.html":"index.html","/styles.css":"styles.css","/app.js":"app.js","/logo-rd.svg":"logo-rd.svg"};
+const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer(async (req,res)=>{
   const path=new URL(req.url,"http://localhost").pathname;
   if(path==="/api/edit")return handler(req,res);

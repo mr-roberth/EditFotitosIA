@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11141c">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Editor de fotos con ajustes rápidos, filtros y edición generativa con OpenAI.">
   <title>EditFotitos IA — Editor de fotos</title>
+  <link rel="icon" type="image/svg+xml" href="logo-rd.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="EditFotitos IA">
-      <span class="brand-icon">✦</span>
+      <img class="brand-icon" src="logo-rd.svg" alt="" width="48" height="48">
       <span>EditFotitos<span class="brand-accent">IA</span><small>Estudio de fotografía</small></span>
     </a>
     <div class="top-actions">
@@ -94,6 +95,10 @@
       </section>
     </section>
   </main>
+  <footer class="site-footer">
+    <div class="footer-brand"><img src="logo-rd.svg" width="28" height="28" alt=""><span>© 2026 EditFotitos IA. Todos los derechos reservados.</span></div>
+    <div class="footer-credit">Desarrollada por <strong>Roberto Hernández Gómez</strong> <span class="footer-separator">·</span> Lerdo de Tejada, Veracruz.</div>
+  </footer>
   <input type="file" id="fileInput" hidden accept="image/jpeg,image/png,image/webp">
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>

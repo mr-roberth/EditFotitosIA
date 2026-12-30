@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <title>Logotipo RD — estrella roja con circuitos</title>
+  <defs>
+    <mask id="circuits">
+      <rect width="500" height="500" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M236 65 L263 101 L286 148 L309 189 L313 194"/>
+        <circle cx="320" cy="210" r="15"/>
+        <path d="M222 110 L233 122"/>
+        <circle cx="242" cy="132" r="13"/>
+        <path d="M215 132 L226 154 L249 178 L279 214 L292 213 L331 252"/>
+        <circle cx="341" cy="265" r="15"/>
+        <path d="M196 175 L220 196 L236 226 L248 237 L255 241"/>
+        <circle cx="260" cy="255" r="15"/>
+        <path d="M185 189 L193 193"/>
+        <circle cx="198" cy="204" r="12.5"/>
+        <path d="M146 190 L172 216 L192 238 L222 264 L244 285 L268 303"/>
+        <circle cx="280" cy="311" r="15"/>
+        <path d="M119 190 L134 210 L163 238 L181 259 L196 286"/>
+        <path d="M99 191 L106 207 L130 233 L143 260"/>
+        <circle cx="150" cy="274" r="13"/>
+        <path d="M73 192 L93 218 L109 233 L132 265 L152 290 L181 300"/>
+        <circle cx="198" cy="300" r="15"/>
+        <path d="M149 312 L174 319 L195 338 L208 345"/>
+        <circle cx="224" cy="354" r="15"/>
+      </g>
+    </mask>
+  </defs>
+  <path fill="#de2520" mask="url(#circuits)" d="M248 4 L309 187 L499 186 L348 303 L415 493 L250 382 L94 498 L152 309 L0 192 L185 187 Z"/>
+</svg>
