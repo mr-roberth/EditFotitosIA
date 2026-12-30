@@ -32,17 +32,32 @@
         <button type="button" class="tab" data-tab="crop" role="tab" aria-selected="false" aria-controls="cropPanel" id="cropTab"><span>⌑</span> Encuadre</button>
       </div>
       <section class="panel" id="aiPanel" role="tabpanel" aria-labelledby="aiTab">
-        <div class="section-heading"><h2>Edición inteligente</h2><span id="aiStatus" class="status">Comprobando…</span></div>
+        <div class="section-heading"><h2>Edición inteligente</h2><span id="aiStatus" class="status local">Sin API</span></div>
+        <div class="mode-picker" role="group" aria-label="Modo de edición inteligente">
+          <button type="button" data-ai-mode="free" class="mode-choice active" aria-pressed="true"><strong>ChatGPT</strong><small>Sin cargos de API</small></button>
+          <button type="button" data-ai-mode="api" class="mode-choice" aria-pressed="false"><strong>API OpenAI</strong><small>Edición de pago</small></button>
+        </div>
         <div class="tool-grid" id="aiTools"></div>
         <div class="selected-tool" id="aiDetails">
           <div class="selected-title"><span id="selectedIcon" class="selected-icon">✦</span><div><h3 id="selectedTitle">Mejorar foto</h3><p id="selectedDesc"></p></div></div>
           <label id="promptLabel" for="promptInput">Indicaciones adicionales (opcional)</label>
           <textarea id="promptInput" rows="3" maxlength="900" placeholder="Ej. Mantén el rostro y los colores naturales."></textarea>
-          <div class="row-field"><label for="aiQuality">Calidad</label><select id="aiQuality"><option value="medium">Estándar</option><option value="high">Alta</option></select></div>
-          <label for="accessPassword">Contraseña de la app</label>
-          <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Contraseña del servidor">
-          <p class="hint" id="aiHint">Las ediciones IA envían la foto a OpenAI y pueden generar cargos en tu cuenta API.</p>
-          <button type="button" class="btn primary wide" id="applyAi" disabled>✦ Aplicar edición con IA</button>
+          <div id="freeActions" class="mode-actions">
+            <p class="hint">Copia la instrucción, abre ChatGPT y adjunta tu foto. La edición usa los límites de tu plan de ChatGPT, no la API de esta app.</p>
+            <button type="button" class="btn primary wide" id="copyChatPrompt" disabled>1. Copiar instrucciones</button>
+            <div class="hidden" id="manualPrompt"><label for="promptToCopy">Copia esta instrucción</label><textarea id="promptToCopy" rows="5" readonly></textarea></div>
+            <a class="btn ghost wide" href="https://chatgpt.com/" id="openChatGPT" target="_blank" rel="noopener noreferrer">2. Abrir ChatGPT <span aria-hidden="true">↗</span></a>
+            <button type="button" class="btn ghost wide" id="downloadForChat" disabled>↓ Descargar foto actual</button>
+            <button type="button" class="btn ghost wide" id="importResult" disabled>3. Importar resultado</button>
+            <p class="hint">Descarga la foto editada en ChatGPT y vuelve a importarla aquí para conservar tu historial y compararla con el original.</p>
+          </div>
+          <div id="apiActions" class="mode-actions hidden">
+            <div class="row-field"><label for="aiQuality">Calidad</label><select id="aiQuality"><option value="medium">Estándar</option><option value="high">Alta</option></select></div>
+            <label for="accessPassword">Contraseña de la app</label>
+            <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Contraseña del servidor">
+            <p class="hint" id="aiHint">Cada edición con API puede generar cargos en tu cuenta de OpenAI.</p>
+            <button type="button" class="btn primary wide" id="applyAi" disabled>✦ Aplicar edición con IA</button>
+          </div>
         </div>
       </section>
       <section class="panel hidden" id="adjustPanel" role="tabpanel" aria-labelledby="adjustTab">
@@ -100,6 +115,7 @@
     <div class="footer-credit">Desarrollada por <strong>Roberto Hernández Gómez</strong> <span class="footer-separator">·</span> Lerdo de Tejada, Veracruz.</div>
   </footer>
   <input type="file" id="fileInput" hidden accept="image/jpeg,image/png,image/webp">
+  <input type="file" id="resultInput" hidden accept="image/jpeg,image/png,image/webp">
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
 </body>

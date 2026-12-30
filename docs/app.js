@@ -45,6 +45,7 @@ const API_URL = "/api/edit";
 let sourceOriginal = null, state = null, history = [], pointer = -1;
 let activeTool = AI_TOOLS[0], activeTab = "ai", fileName = "", compare = false, busy = false, backendReady = false;
 let zoom = 1, zoomMode = "fit", toastTimer = 0, loadSerial = 0;
+let aiMode = "free", backendCheckId = 0;
 
 function defaults() {
   return Object.fromEntries(sliders.map(s => [s.id,s.def]));
@@ -106,7 +107,24 @@ function chooseTool(tool){
   $("selectedIcon").textContent=tool.icon;$("selectedTitle").textContent=tool.title;$("selectedDesc").textContent=tool.desc;
   $("promptLabel").textContent=tool.label||"Indicaciones adicionales (opcional)";
   $("promptInput").placeholder=tool.placeholder||"Ej. Mantén el rostro y los colores naturales.";
-  $("promptInput").value="";$("promptInput").required=Boolean(tool.required);updateControls();
+  $("promptInput").value="";$("promptInput").required=Boolean(tool.required);$("manualPrompt").classList.add("hidden");updateControls();
+}
+function setAiMode(mode){
+  if(busy||!["free","api"].includes(mode))return;
+  aiMode=mode;backendCheckId++;backendReady=false;
+  document.querySelectorAll("[data-ai-mode]").forEach(b=>{const active=b.dataset.aiMode===mode;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
+  $("freeActions").classList.toggle("hidden",mode!=="free");
+  $("apiActions").classList.toggle("hidden",mode!=="api");
+  $("manualPrompt").classList.add("hidden");
+  $("aiStatus").classList.remove("ready","offline","local");
+  if(mode==="free"){
+    $("aiStatus").textContent="Sin API";$("aiStatus").classList.add("local");
+  }else{
+    $("aiStatus").textContent="Comprobando…";
+    $("aiHint").textContent="Verificando el servidor. Las ediciones con API pueden generar cargos.";
+    checkBackend();
+  }
+  updateControls();
 }
 function setTab(tab){
   activeTab=tab;
@@ -127,12 +145,16 @@ function sync(render=true) {
 }
 function updateControls(){
   const has=!!state, locked=busy;
-  for(const id of ["openBtn","uploadCenter","fileInput"])$(id).disabled=locked;
+  for(const id of ["openBtn","uploadCenter","fileInput","resultInput"])$(id).disabled=locked;
   for(const id of ["downloadTop","downloadBottom","compareBtn","resetAll","zoomOut","zoomIn","zoomFit","resetAdjust","resetCrop"])$(id).disabled=!has||locked;
   $("undoBtn").disabled=locked||pointer<=0;$("redoBtn").disabled=locked||pointer<0||pointer>=history.length-1;
-  $("applyAi").disabled=!has||!backendReady||locked||!$("accessPassword").value.trim()||(activeTool.required&&!$("promptInput").value.trim());
+  const invalidPrompt=activeTool.required&&!$("promptInput").value.trim();
+  $("applyAi").disabled=aiMode!=="api"||!has||!backendReady||locked||!$("accessPassword").value.trim()||invalidPrompt;
+  $("copyChatPrompt").disabled=aiMode!=="free"||!has||locked||invalidPrompt;
+  $("downloadForChat").disabled=!has||locked;
+  $("importResult").disabled=!has||locked;
   document.querySelectorAll("[data-preset],[data-ratio],[data-transform], .slider-row input").forEach(el=>el.disabled=!has||locked);
-  document.querySelectorAll("[data-tool],#aiQuality,#promptInput,#accessPassword").forEach(el=>el.disabled=locked);
+  document.querySelectorAll("[data-tool],[data-ai-mode],#aiQuality,#promptInput,#accessPassword").forEach(el=>el.disabled=locked);
   $("compareBtn").setAttribute("aria-pressed",String(compare));
   $("compareBtn").innerHTML=compare?"◐ <span>Ver resultado</span>":"◐ <span>Ver original</span>";
   $("busy").classList.toggle("hidden",!locked);
@@ -179,7 +201,7 @@ let paintFrame=0;function schedulePaint(){if(!paintFrame)paintFrame=requestAnima
 function fromBlob(blob){
   return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo abrir la imagen."))};img.src=url});
 }
-async function openFile(file){
+async function openFile(file,asResult=false){
   if(!file||busy)return;
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){info("Selecciona una foto JPG, PNG o WebP.",true);return;}
   if(file.size>MAX_FILE){info("La foto supera los 25 MB.",true);return;}
@@ -187,6 +209,11 @@ async function openFile(file){
   try{
     const image=await fromBlob(file);if(serial!==loadSerial||busy)return;
     if(image.naturalWidth*image.naturalHeight>100_000_000){info("La imagen excede los 100 megapíxeles. Redúcela antes de cargarla.",true);return;}
+    if(asResult&&state){
+      record(newState(image,"Resultado de ChatGPT"),"Resultado de ChatGPT");
+      if(file.type==="image/png")$("format").value="image/png";
+      info("Resultado importado. Compara, ajusta o descarga la fotografía.");return;
+    }
     sourceOriginal=image;fileName=file.name;state=newState(image);history=[clone(state)];pointer=0;compare=false;zoom=1;zoomMode="fit";
     $("filename").textContent=fileName;$("empty").classList.add("hidden");$("canvasWrap").classList.remove("hidden");sync();info("Foto cargada. Elige una herramienta.");
   }catch(e){info(e.message,true)}
@@ -229,19 +256,42 @@ async function prepareAI(){
   }
   throw new Error("La imagen es demasiado grande para el servidor. Reduce su resolución.");
 }
+function buildEditPrompt(tool,extra=""){
+  return tool.prompt+"\nMantén la relación de aspecto y la composición de la fotografía tanto como sea posible. Conserva los detalles que no se solicite modificar."+(extra?"\nIndicaciones del usuario: "+extra:"");
+}
+async function copyChatInstructions(){
+  if(aiMode!=="free"||busy||!state)return;
+  const extra=$("promptInput").value.trim();
+  if(activeTool.required&&!extra){info("Escribe las indicaciones para la edición.",true);$("promptInput").focus();return}
+  const prompt="Edita la fotografía que adjunto. "+buildEditPrompt(activeTool,extra)+"\nDevuelve la imagen editada, lista para descargar.";
+  const manual=$("manualPrompt"),field=$("promptToCopy");
+  field.value=prompt;
+  try{
+    if(!navigator.clipboard?.writeText)throw new Error("Clipboard no disponible");
+    await navigator.clipboard.writeText(prompt);
+    manual.classList.add("hidden");
+    info("Instrucciones copiadas. Abre ChatGPT, adjunta la foto y pega el texto.");
+  }catch{
+    manual.classList.remove("hidden");field.focus();field.select();
+    info("Copia el texto seleccionado y pégalo en ChatGPT.");
+  }
+}
 async function checkBackend(){
+  const checkId=backendCheckId;let ready=false;
   try{
     const response=await fetch(API_URL,{headers:{Accept:"application/json"},cache:"no-store"});
     if(!response.ok)throw new Error("Sin conexión");
-    const data=await response.json();backendReady=data.ready===true;
-  }catch{backendReady=false}
+    const data=await response.json();ready=data.ready===true;
+  }catch{ready=false}
+  if(checkId!==backendCheckId||aiMode!=="api")return;
+  backendReady=ready;
   $("aiStatus").textContent=backendReady?"IA conectada":"IA sin conectar";
   $("aiStatus").classList.toggle("ready",backendReady);$("aiStatus").classList.toggle("offline",!backendReady);
   $("aiHint").textContent=backendReady?"La foto se enviará a OpenAI para editarse. Cada solicitud usa créditos de tu API.":"Activa el servidor de OpenAI para usar esta sección. Los ajustes locales funcionan ahora mismo.";
   updateControls();
 }
 async function applyAI(){
-  if(!state||busy||!backendReady)return;
+  if(aiMode!=="api"||!state||busy||!backendReady)return;
   const extra=$("promptInput").value.trim(),password=$("accessPassword").value;
   if(activeTool.required&&!extra){info("Escribe las indicaciones para la edición.",true);$("promptInput").focus();return;}
   if(!password.trim()){info("Escribe la contraseña de la aplicación.",true);return;}
@@ -249,7 +299,7 @@ async function applyAI(){
   busy=true;updateControls();
   try{
     const prepared=await prepareAI();
-    const prompt=tool.prompt+"\nMantén la relación de aspecto y la composición de la fotografía tanto como sea posible. Conserva los detalles que no se solicite modificar."+(extra?"\nIndicaciones del usuario: "+extra:"");
+    const prompt=buildEditPrompt(tool,extra);
     const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+password},body:JSON.stringify({...prepared,prompt,quality,transparent:!!tool.transparent})});
     if(!response.ok){
       let msg="No se pudo completar la edición ("+response.status+").";
@@ -262,12 +312,17 @@ async function applyAI(){
   }catch(e){info(e.message||"No fue posible procesar la foto.",true)}
   finally{busy=false;updateControls()}
 }
-buildTools();sync();checkBackend();
+buildTools();setAiMode("free");sync();
+document.querySelectorAll("[data-ai-mode]").forEach(t=>t.addEventListener("click",()=>setAiMode(t.dataset.aiMode)));
 document.querySelectorAll("[data-tab]").forEach(t=>t.addEventListener("click",()=>setTab(t.dataset.tab)));
 for(const id of ["openBtn","uploadCenter"])$(id).addEventListener("click",load);
 $("empty").addEventListener("click",e=>{if(e.target.closest("button"))return;load()});
 $("empty").addEventListener("keydown",e=>{if(e.target===$("empty")&&(e.key===" "||e.key==="Enter")){e.preventDefault();load()}});
 $("fileInput").addEventListener("change",e=>{openFile(e.target.files[0]);e.target.value=""});
+$("resultInput").addEventListener("change",e=>{openFile(e.target.files[0],true);e.target.value=""});
+$("copyChatPrompt").addEventListener("click",copyChatInstructions);
+$("downloadForChat").addEventListener("click",download);
+$("importResult").addEventListener("click",()=>{if(state&&!busy)$("resultInput").click()});
 $("stage").addEventListener("dragover",e=>{e.preventDefault();if(!busy)$("stage").classList.add("dragging")});
 $("stage").addEventListener("dragleave",e=>{if(!$("stage").contains(e.relatedTarget))$("stage").classList.remove("dragging")});
 $("stage").addEventListener("drop",e=>{e.preventDefault();$("stage").classList.remove("dragging");openFile(e.dataTransfer.files[0])});
@@ -278,7 +333,7 @@ $("resetAdjust").addEventListener("click",()=>{if(state)record({...state,adjust:
 $("resetCrop").addEventListener("click",()=>{if(state)record({...state,ratio:"original",rotation:0,flipH:false,flipV:false},"Encuadre restablecido")});
 document.querySelectorAll("[data-transform]").forEach(b=>b.addEventListener("click",()=>transform(b.dataset.transform)));
 $("downloadTop").addEventListener("click",download);$("downloadBottom").addEventListener("click",download);
-$("promptInput").addEventListener("input",updateControls);$("accessPassword").addEventListener("input",updateControls);$("applyAi").addEventListener("click",applyAI);
+$("promptInput").addEventListener("input",()=>{$("manualPrompt").classList.add("hidden");updateControls()});$("accessPassword").addEventListener("input",updateControls);$("applyAi").addEventListener("click",applyAI);
 $("zoomIn").addEventListener("click",()=>{zoomMode="custom";zoom=Math.min(4,zoom*1.25);fitPreview()});
 $("zoomOut").addEventListener("click",()=>{zoomMode="custom";zoom=Math.max(.4,zoom/1.25);fitPreview()});
 $("zoomFit").addEventListener("click",()=>{zoomMode="fit";zoom=1;fitPreview()});
